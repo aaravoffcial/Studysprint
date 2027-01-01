@@ -1,9 +1,9 @@
 /* Increment the version when publishing a new app shell. */
 const CACHE_PREFIX = 'studysprint-shell-' + self.registration.scope;
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v6';
 const SHELL = [
-  './', './index.html', './styles.css', './app.js', './manifest.json',
-  './icon.svg', './icon-192.png', './icon-512.png'
+  './', './index.html', './styles.css', './app.js', './ambient.js', './manifest.json',
+  './icon.svg', './icon-192.png', './icon-512.png', './mountains.svg'
 ];
 
 self.addEventListener('install', event => {

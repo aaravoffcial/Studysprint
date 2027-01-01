@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="./styles.css">
   <title>StudySprint — Study dashboard</title>
+  <script src="./ambient.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -38,6 +39,13 @@
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M9 20a3 3 0 0 0 6 0"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.5-8 8-8s8 3 8 8"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M8 14c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7l-1 2H9z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="19" rx="3" ry="2"/><ellipse cx="17" cy="17" rx="3" ry="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
   </svg>
 
   <aside class="sidebar" aria-label="Main navigation">
@@ -64,14 +72,20 @@
       <div class="top-actions">
         <span class="date-display"><svg class="icon"><use href="#i-calendar"/></svg><span id="today-date"></span></span>
         <span class="top-divider"></span>
+        <button class="music-trigger" id="music-trigger" type="button" data-open="music" aria-label="Open background music player">
+          <svg class="icon"><use href="#i-music"/></svg><span>Music</span><i class="music-indicator" aria-hidden="true"></i>
+        </button>
         <button class="icon-button theme-button" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch theme"><svg class="icon"><use href="#i-sun"/></svg></button>
+        <button class="profile-trigger" type="button" data-open="profile" aria-label="Edit your profile">
+          <span class="avatar avatar-small" id="header-avatar" aria-hidden="true"></span><span id="header-profile-name">Your profile</span>
+        </button>
         <button class="icon-button mobile-settings" type="button" data-open="settings" aria-label="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
       </div>
     </header>
     <main id="overview" class="main-content">
       <div id="storage-warning" class="warning" role="alert" hidden></div>
       <div class="page-heading">
-        <div><div class="eyebrow page-eyebrow"><span class="eyebrow-line"></span> STUDY WORKSPACE</div><h1>Study dashboard</h1><p>Your daily study plan and progress, at a glance.</p></div>
+        <div><div class="eyebrow page-eyebrow"><span class="eyebrow-line"></span> STUDY WORKSPACE</div><h1>Study dashboard</h1><p id="dashboard-greeting">Your daily study plan and progress, at a glance.</p></div>
         <button class="button primary add-button" type="button" data-open="habit"><svg class="icon"><use href="#i-plus"/></svg><span>Add study block</span></button>
       </div>
 
@@ -91,9 +105,34 @@
 
       <section id="checklist" class="checklist-section" aria-labelledby="checklist-title">
         <div class="section-heading"><div><div class="section-kicker">DAILY PLAN</div><h2 id="checklist-title">Today’s checklist</h2></div>
-          <button class="button secondary focus-shortcut" type="button" data-open="focus"><svg class="icon"><use href="#i-timer"/></svg> Focus timer</button>
+          <div class="section-actions"><button class="button secondary focus-shortcut" type="button" data-open="library"><svg class="icon"><use href="#i-book"/></svg> All blocks</button>
+          <button class="button secondary focus-shortcut" type="button" data-open="plans"><svg class="icon"><use href="#i-calendar"/></svg> Plan history</button>
+          <button class="button secondary focus-shortcut" type="button" data-open="focus"><svg class="icon"><use href="#i-timer"/></svg> Focus timer</button></div>
         </div>
+        <div class="plan-toolbar">
+          <button class="icon-button" id="previous-day" type="button" aria-label="Previous day">‹</button>
+          <label class="plan-date-label" for="view-date">Plan date</label><input id="view-date" type="date">
+          <button class="icon-button" id="next-day" type="button" aria-label="Next day">›</button>
+          <button class="button secondary focus-shortcut" id="back-today" type="button" hidden>Today</button>
+        </div>
+        <div id="plan-prompt" class="plan-prompt" hidden></div>
         <div id="habit-list" class="habit-list"></div>
+        <details class="plan-note" id="plan-note" hidden><summary>Daily study note</summary>
+          <label for="note-text">Notes for this date</label><textarea id="note-text" maxlength="500" rows="3" placeholder="What did you learn or want to remember?"></textarea>
+        </details>
+      </section>
+
+      <section class="tips-section" aria-labelledby="tips-title">
+        <div class="section-heading"><div><div class="section-kicker">STUDY TOOLKIT</div><h2 id="tips-title">Study tips</h2></div>
+          <button class="button secondary focus-shortcut" type="button" data-open="saved-tips"><svg class="icon"><use href="#i-bookmark"/></svg> Saved tips <span id="saved-tip-count">0</span></button>
+        </div>
+        <article class="tip-card">
+          <span class="tip-icon" aria-hidden="true"><svg class="icon"><use href="#i-bulb"/></svg></span>
+          <div class="tip-content"><div class="tip-label" id="tip-category"></div><h3 id="tip-title"></h3><p id="tip-text"></p>
+            <div class="tip-actions"><button class="button secondary focus-shortcut" type="button" id="save-tip" aria-pressed="false"><svg class="icon"><use href="#i-bookmark"/></svg> <span>Save tip</span></button>
+            <button class="button secondary focus-shortcut" type="button" id="next-tip">Next tip <svg class="icon"><use href="#i-next"/></svg></button></div>
+          </div>
+        </article>
       </section>
 
       <section id="activity" class="activity-section" aria-labelledby="activity-title">
@@ -101,13 +140,56 @@
         <div class="heatmap-panel">
           <div class="heatmap-content"><div class="heatmap-scroll" tabindex="0" aria-label="Scrollable 90-day study activity heatmap">
             <div class="heatmap-inner"><div id="heatmap-months" class="heatmap-months"></div><div class="heatmap-body"><div class="day-labels" aria-hidden="true"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div><div id="heatmap-grid" class="heatmap-grid"></div></div></div>
-          </div><div class="activity-stat"><span>Study days</span><strong id="study-days">0 <small>/ 90</small></strong><span>in the last 90 days</span></div></div>
+          </div><div class="activity-stat"><span>Weekly goal</span><strong id="weekly-count">0 <small>/ 5 days</small></strong>
+            <div id="weekly-bars" class="weekly-bars" role="progressbar" aria-label="Weekly study days" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"></div><span>Days studied this week</span></div></div>
           <div class="heatmap-footer"><span id="activity-summary">0 study days</span><div class="legend" aria-label="Heatmap intensity from less to more"><span>Less</span><i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i><span>More</span></div></div>
+          <div class="weekly-insights" id="weekly-insights"></div>
         </div>
       </section>
       <footer class="page-footer">StudySprint <span>·</span> Your study workspace</footer>
     </main>
   </div>
+
+  <dialog id="music-dialog" class="modal music-modal">
+    <div class="modal-heading"><div><div class="section-kicker">FOCUS AUDIO</div><h2>Background music</h2></div>
+      <button class="icon-button" id="music-close" type="button" aria-label="Stop music and close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="music-art" aria-hidden="true"><span><svg class="icon"><use href="#i-music"/></svg></span><i></i><i></i><i></i><i></i><i></i></div>
+    <label for="music-track">Soundscape</label><select id="music-track"><option value="water">Still Water</option><option value="dawn">Dawn Study</option><option value="night">Night Drift</option></select>
+    <label for="music-volume">Volume <span id="music-volume-label">35%</span></label>
+    <input id="music-volume" type="range" min="0" max="100" value="35">
+    <p class="help-text" id="music-status" role="status">Music is off. Press play to begin.</p>
+    <div class="modal-actions"><button class="button secondary" id="music-keep" type="button">Keep playing</button>
+      <button class="button primary" id="music-play" type="button"><svg class="icon"><use href="#i-play"/></svg> Play music</button>
+      <button class="button secondary" id="music-stop" type="button"><svg class="icon"><use href="#i-stop"/></svg> Turn off</button></div>
+  </dialog>
+  <div id="music-dock" class="music-dock" hidden>
+    <button class="dock-open" type="button" data-open="music"><svg class="icon"><use href="#i-music"/></svg><span id="dock-track">Still Water</span></button>
+    <button class="icon-button" id="dock-stop" type="button" aria-label="Turn off music"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+
+  <dialog id="profile-dialog" class="modal">
+    <form id="profile-form">
+      <div class="modal-heading"><div><div class="section-kicker">PERSONALIZE</div><h2>Your profile</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="profile-preview"><span class="avatar avatar-large" id="profile-preview-avatar" aria-hidden="true"></span><span>Profile preview</span></div>
+      <label for="profile-name">Display name</label><input id="profile-name" maxlength="40" placeholder="Your name or nickname" autocomplete="nickname">
+      <div class="field-label">Choose an avatar</div><div class="avatar-choices" id="avatar-choices" role="group" aria-label="Avatar choices"></div>
+      <div class="button-row photo-actions"><button class="button secondary" id="choose-photo" type="button">Upload photo</button><button class="button secondary" id="remove-photo" type="button" hidden>Remove photo</button></div>
+      <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <p class="help-text" id="profile-help" role="status">Your profile stays in this browser and is included in backups.</p>
+      <div class="modal-actions"><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit" id="save-profile">Save profile</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="saved-tips-dialog" class="modal">
+    <div class="modal-heading"><div><div class="section-kicker">STUDY TOOLKIT</div><h2>Saved tips</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div id="saved-tips-list" class="saved-tips-list"></div>
+  </dialog>
+
+  <dialog id="plans-dialog" class="modal">
+    <div class="modal-heading"><div><div class="section-kicker">DAILY PLANS</div><h2>Plan history</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <label for="plan-search">Search dates, notes, or blocks</label><input id="plan-search" type="search" placeholder="Search plans">
+    <div id="plans-list" class="library-list"></div>
+  </dialog>
 
   <dialog id="habit-dialog" class="modal">
     <form id="habit-form">
@@ -115,8 +197,20 @@
       <label for="habit-title">Block title</label><input id="habit-title" required maxlength="70" placeholder="e.g. Algebra practice" autocomplete="off">
       <label for="habit-category">Category</label><select id="habit-category"><option>Math</option><option>Science</option><option>Revision</option><option>Mock Test</option><option>Language</option><option>Other</option></select>
       <label for="habit-minutes">Target minutes</label><input id="habit-minutes" type="number" min="1" max="1440" value="25" required>
+      <div id="habit-date-field"><label for="habit-date">Plan date</label><input id="habit-date" type="date" required></div>
+      <label for="habit-priority">Priority</label><select id="habit-priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select>
+      <p class="help-text">Blocks belong to the selected day's plan. Copy them into future plans when you need them.</p>
+      <p class="help-text" id="habit-form-status" role="alert" hidden></p>
       <div class="modal-actions"><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit" id="habit-save">Save block</button></div>
     </form>
+  </dialog>
+
+  <dialog id="library-dialog" class="modal library-modal">
+    <div class="modal-heading"><div><div class="section-kicker">STUDY WORKSPACE</div><h2>All study blocks</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <p class="help-text">Manage your blocks or add an existing block to the selected date.</p>
+    <label for="block-search">Search blocks</label><input id="block-search" type="search" placeholder="Search by title or category">
+    <div id="library-list" class="library-list"></div>
+    <div class="modal-actions"><button class="button primary" type="button" data-open="habit">Add study block</button></div>
   </dialog>
 
   <dialog id="focus-dialog" class="modal focus-modal">
@@ -130,21 +224,61 @@
 
   <dialog id="settings-dialog" class="modal settings-modal">
     <div class="modal-heading"><div><div class="section-kicker">WORKSPACE</div><h2>Settings</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="settings-group"><h3>Customize StudySprint</h3><p class="help-text">Choose your colors, dashboard sections, and defaults for new study blocks.</p><button class="button secondary" type="button" id="open-customize">Customize app</button></div>
+    <div class="settings-group"><h3>Focus timer sound</h3>
+      <label class="inline-label"><input type="checkbox" id="timer-sound-enabled" checked> Play a chime when the timer ends</label>
+      <p class="help-text" id="timer-sound-help" role="status">The chime plays while StudySprint is open and audio is allowed.</p>
+      <button class="button secondary" type="button" id="test-timer-sound">Test sound</button>
+    </div>
     <div class="settings-group"><h3><svg class="icon"><use href="#i-bell"/></svg> Daily reminder</h3>
       <label class="inline-label"><input type="checkbox" id="reminder-enabled"> Enable daily reminder</label>
       <label for="reminder-time">Reminder time</label><input type="time" id="reminder-time" value="19:00">
       <p class="help-text" id="reminder-help">Reminders work while StudySprint is open. Browser permission is required.</p>
       <button class="button secondary" type="button" id="save-reminder">Save reminder</button>
     </div>
+    <div class="settings-group"><h3>Weekly study goal</h3>
+      <label for="weekly-goal">Study days per week</label><select id="weekly-goal"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7 days</option></select>
+      <button class="button secondary" id="save-goal" type="button">Save goal</button>
+    </div>
     <div class="settings-group"><h3><svg class="icon"><use href="#i-download"/></svg> Backup &amp; restore</h3>
-      <p class="help-text">Download all your StudySprint blocks, history, and settings as one JSON backup. Restore it on this device or another one.</p>
+      <p class="help-text">Download your blocks, history, profile, saved tips, and settings as one JSON backup. Restore it on this device or another one.</p>
       <div class="button-row"><button class="button secondary" id="export-data" type="button">Download all my data</button><button class="button secondary" id="import-data" type="button">Restore backup</button></div>
       <p class="help-text">Your data stays in this browser. StudySprint cannot access other files on your device.</p>
       <p class="help-text" id="backup-status" role="status" hidden></p>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
     </div>
-    <div class="settings-group" id="sample-group" hidden><h3>Starter history</h3><p class="help-text">The initial history is illustrative. Remove it to start with your own study record.</p><button class="button secondary" type="button" id="clear-samples">Clear sample history</button></div>
+    <div class="settings-group"><h3>Start fresh</h3><p class="help-text">Remove all study blocks and history from this browser. Your theme and reminder settings will be kept.</p><button class="button secondary" type="button" id="reset-workspace">Clear all study data</button></div>
     <div class="settings-group"><h3>Install StudySprint</h3><p class="help-text" id="install-help">Use your browser’s install or Add to Home Screen option when available.</p><button class="button secondary" type="button" id="install-app">Install app</button></div>
+  </dialog>
+
+  <dialog id="customize-dialog" class="modal">
+    <form id="customize-form">
+      <div class="modal-heading"><div><div class="section-kicker">YOUR WORKSPACE</div><h2>Customize app</h2></div><button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <label for="custom-theme">Theme</label><select id="custom-theme"><option value="dark">Dark</option><option value="light">Light</option></select>
+      <label for="custom-accent">Accent color</label><select id="custom-accent"><option value="emerald">Emerald</option><option value="blue">Blue</option><option value="violet">Violet</option><option value="amber">Amber</option><option value="rose">Rose</option></select>
+      <fieldset class="background-picker"><legend>Dashboard background</legend>
+        <div class="background-choices">
+          <label><input type="radio" name="background" value="slate"><span class="bg-preview bg-slate"></span><span>Slate</span></label>
+          <label><input type="radio" name="background" value="aurora"><span class="bg-preview bg-aurora"></span><span>Aurora</span></label>
+          <label><input type="radio" name="background" value="sunset"><span class="bg-preview bg-sunset"></span><span>Sunset</span></label>
+          <label><input type="radio" name="background" value="nebula"><span class="bg-preview bg-nebula"></span><span>Nebula</span></label>
+          <label><input type="radio" name="background" value="mountains"><span class="bg-preview bg-mountains"></span><span>Mountains</span></label>
+          <label><input type="radio" name="background" value="linen"><span class="bg-preview bg-linen"></span><span>Linen</span></label>
+        </div>
+      </fieldset>
+      <label for="custom-category">Default block category</label><select id="custom-category"><option>Math</option><option>Science</option><option>Revision</option><option>Mock Test</option><option>Language</option><option>Other</option></select>
+      <label for="custom-minutes">Default block minutes</label><input id="custom-minutes" type="number" min="1" max="1440" required>
+      <label for="custom-priority">Default priority</label><select id="custom-priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select>
+      <label for="custom-timer">Default focus timer</label><select id="custom-timer"><option value="25">25 minutes</option><option value="45">45 minutes</option></select>
+      <label for="custom-weekly">Weekly study goal</label><select id="custom-weekly"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7 days</option></select>
+      <label class="inline-label"><input id="custom-sound" type="checkbox"> Play timer chime</label>
+      <div class="field-label">Dashboard sections</div>
+      <label class="inline-label"><input id="custom-tips" type="checkbox"> Show study tips</label>
+      <label class="inline-label"><input id="custom-activity" type="checkbox"> Show activity</label>
+      <label for="custom-order">Section order</label><select id="custom-order"><option value="tips">Tips first</option><option value="activity">Activity first</option></select>
+      <p class="help-text">These choices are saved on this device and included in your backup.</p>
+      <div class="modal-actions"><button class="button secondary" type="button" id="reset-custom">Restore defaults</button><button class="button primary" type="submit">Save defaults</button></div>
+    </form>
   </dialog>
 
   <dialog id="confirm-dialog" class="modal">
